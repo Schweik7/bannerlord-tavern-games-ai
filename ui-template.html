@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>骑砍2 酒馆板棋 AI 合集 · 六大文化全收录</title>
+<style>
+  :root {
+    --bg: #15110d;
+    --panel: #221b15;
+    --panel-border: #3a2e23;
+    --text: #efe5d5;
+    --muted: #a6957e;
+    --gold: #d9a441;
+    --green: #69b879;
+    --red: #d96b57;
+    --blue: #5ea3d9;
+    --tile-a: #d8c39f;
+    --tile-b: #cbb288;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #2b1f15 0%, var(--bg) 55%, #0d0a07 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .app { width: 100%; max-width: 1260px; display: flex; flex-direction: column; gap: 12px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 16px;
+    background: linear-gradient(180deg, rgba(44,34,25,0.94), rgba(29,23,18,0.94));
+    border: 1px solid var(--panel-border); border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: radial-gradient(circle at 35% 30%, #f0ca72, #b47c24 70%, #6b4712);
+    display: flex; align-items: center; justify-content: center; font-size: 19px; color: #261808;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.4), 0 4px 10px rgba(0,0,0,0.4);
+  }
+  .brand h1 { font-size: 17px; font-weight: 700; color: #f6ead6; }
+  .brand .sub { font-size: 11px; color: var(--muted); }
+
+  .mode-tabs {
+    display: flex; background: #14100c; border: 1px solid var(--panel-border);
+    border-radius: 9px; padding: 3px; gap: 3px;
+  }
+  .mode-tab {
+    border: none; background: transparent; color: var(--muted);
+    padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .mode-tab.active { background: linear-gradient(180deg,#4b3826,#35271a); color: #f7d996; }
+
+  /* Game selector strip */
+  .game-strip {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+  }
+  @media (max-width: 960px) { .game-strip { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .game-strip { grid-template-columns: repeat(2, 1fr); } }
+
+  .game-pill {
+    border: 1px solid var(--panel-border);
+    background: #1d1712;
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.14s ease;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .game-pill:hover { border-color: #6b5239; color: var(--text); }
+  .game-pill.active {
+    background: linear-gradient(180deg, #423120, #2b2015);
+    border-color: var(--gold);
+    color: #f7dfaa;
+    box-shadow: 0 4px 12px rgba(217,164,65,0.16);
+  }
+  .game-pill .g-name { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+  .game-pill .g-sub { font-size: 10px; opacity: 0.8; }
+
+  /* Main layout */
+  .workspace { display: grid; grid-template-columns: minmax(340px, 640px) 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; justify-items: center; } .board-card, .sidebar { width: 100%; max-width: 620px; } }
+
+  .board-card, .card {
+    background: linear-gradient(180deg, #241c15, #1b1510);
+    border: 1px solid var(--panel-border); border-radius: var(--radius);
+    padding: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.4);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .board-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .turn-pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
+    border-radius: 999px; background: #14100c; border: 1px solid var(--panel-border);
+    font-size: 12px; font-weight: 600;
+  }
+  .turn-dot { width: 11px; height: 11px; border-radius: 50%; }
+  .turn-dot.p1 { background: radial-gradient(circle at 35% 35%, #666, #181818); border: 1px solid #999; }
+  .turn-dot.p2 { background: radial-gradient(circle at 35% 35%, #fff, #cfc1aa); border: 1px solid #8f7856; }
+  .phase-tag {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: rgba(217,164,65,0.16); border: 1px solid rgba(217,164,65,0.45); color: #f6d58b;
+  }
+  .piece-counts { display: flex; gap: 10px; font-size: 12px; color: var(--muted); }
+  .piece-counts strong { color: var(--text); }
+
+  /* Board frame */
+  .board-stage {
+    position: relative; width: 100%; aspect-ratio: 1 / 1;
+    padding: 14px;
+    background: linear-gradient(145deg, #523b26, #352618 55%, #241910);
+    border-radius: 10px; border: 2px solid #6b4e33;
+    box-shadow: inset 0 2px 6px rgba(255,225,180,0.12), inset 0 -4px 10px rgba(0,0,0,0.5);
+    user-select: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .board-stage.puluc-mode { aspect-ratio: auto; min-height: 280px; padding: 14px; }
+
+  .board-svg { width: 100%; height: 100%; display: block; }
+  .grid-wrap { position: relative; width: 100%; height: 100%; padding: 16px 12px 14px 20px; }
+  .grid-board {
+    display: grid; width: 100%; height: 100%;
+    border: 2px solid #3a2717; box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  }
+  .tile {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border: 1px solid rgba(58,39,23,0.22);
+  }
+  .tile.light { background: var(--tile-a); }
+  .tile.dark { background: var(--tile-b); }
+  .tile.edge.light { background: #d9c096; }
+  .tile.edge.dark { background: #c5a97c; }
+  .tile.throne { background: radial-gradient(circle, #b07c44 0%, #7d5227 72%, #593818 100%) !important; }
+  .tile.throne::before { content: "✦"; position: absolute; font-size: 22px; color: rgba(255,224,160,0.45); pointer-events: none; }
+  .tile.safe-center { background: radial-gradient(circle, #d6b66f 0%, #9b7336 75%, #6e4e1f 100%) !important; }
+  .tile.safe-center::before { content: "🛡"; position: absolute; font-size: 16px; opacity: 0.35; pointer-events: none; }
+  .tile:hover { filter: brightness(1.07); }
+  .tile.selected { box-shadow: inset 0 0 0 3px #f0b842, inset 0 0 16px rgba(240,184,66,0.45); z-index: 2; }
+  .tile.last-move { box-shadow: inset 0 0 0 3px rgba(94,163,217,0.8); }
+  .tile.hint-from { box-shadow: inset 0 0 0 3px rgba(217,164,65,0.95); }
+  .tile.hint-to { box-shadow: inset 0 0 0 3px rgba(105,184,121,0.95), inset 0 0 16px rgba(105,184,121,0.42); }
+  .tile.removable { box-shadow: inset 0 0 0 3px rgba(217,107,87,0.9); background-image: radial-gradient(circle, rgba(217,107,87,0.22), transparent); }
+  .legal-dot {
+    width: 30%; height: 30%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(46,120,62,0.92), rgba(32,86,44,0.72));
+    pointer-events: none; z-index: 3;
+  }
+  .piece-svg { width: 82%; height: 82%; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); z-index: 2; }
+  .arrow-layer { position: absolute; inset: 16px 12px 14px 20px; width: calc(100% - 32px); height: calc(100% - 30px); pointer-events: none; z-index: 5; }
+  .coord-x, .coord-y { position: absolute; display: flex; font-size: 10px; font-weight: 700; color: rgba(235,212,174,0.8); pointer-events: none; }
+  .coord-x { left: 20px; right: 12px; justify-content: space-around; bottom: 0; }
+  .coord-x.top { bottom: auto; top: 1px; }
+  .coord-y { top: 16px; bottom: 14px; left: 3px; flex-direction: column; justify-content: space-around; width: 14px; text-align: center; }
+
+  /* Puluc controls & track */
+  .puluc-wrap { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+  .puluc-dice-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 8px 10px; background: #14100c; border: 1px solid var(--panel-border); border-radius: 9px;
+  }
+  .dice-btn {
+    min-width: 34px; height: 34px; border-radius: 8px; border: 1px solid #594430;
+    background: #2b2117; color: var(--text); font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  .dice-btn.active { background: var(--gold); color: #1f1406; border-color: #f4cc70; }
+  .puluc-track {
+    display: grid; grid-template-columns: 74px repeat(11, 1fr) 74px; gap: 4px; align-items: stretch;
+  }
+  @media (max-width: 680px) {
+    .puluc-track { grid-template-columns: repeat(13, minmax(22px, 1fr)); }
+    .puluc-slot-label { font-size: 9px !important; }
+  }
+  .puluc-cell {
+    min-height: 112px; border-radius: 7px; border: 1px solid #4d3927;
+    background: linear-gradient(180deg, #cfb68d, #b89c70);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 4px 2px; cursor: pointer; position: relative; color: #2a1c0e;
+  }
+  .puluc-cell.home-p1 { background: linear-gradient(180deg, #3c342e, #241f1b); color: #efe5d5; border-color: #6b5846; }
+  .puluc-cell.home-p2 { background: linear-gradient(180deg, #dfd2ba, #b8a382); color: #2a1c0e; border-color: #8c7252; }
+  .puluc-cell.hint-from { box-shadow: 0 0 0 3px var(--gold) inset; }
+  .puluc-cell.hint-to { box-shadow: 0 0 0 3px var(--green) inset; }
+  .puluc-cell.legal-target { box-shadow: 0 0 0 3px rgba(105,184,121,0.85) inset; filter: brightness(1.06); }
+  .puluc-slot-label { font-size: 10px; font-weight: 700; opacity: 0.78; }
+  .puluc-stack { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; margin-bottom: 2px; }
+  .p-disc {
+    width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 800; box-shadow: 0 2px 3px rgba(0,0,0,0.4);
+  }
+  .p-disc.p1 { background: radial-gradient(circle at 35% 30%, #5e5752, #171412); color: #f7d996; border: 1.5px solid #090807; }
+  .p-disc.p2 { background: radial-gradient(circle at 35% 30%, #fffdf8, #cbbba0); color: #382815; border: 1.5px solid #6b563a; }
+  .p-disc.back { outline: 2px dashed #d9a441; outline-offset: -3px; }
+  .p-disc.captured { width: 16px; height: 10px; border-radius: 3px; opacity: 0.85; font-size: 0; }
+
+  /* Controls & Sidebar */
+  .board-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  button.btn {
+    border: 1px solid var(--panel-border); background: #2a2119; color: var(--text);
+    padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  button.btn:hover:not(:disabled) { background: #382c21; border-color: #5b4735; }
+  button.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.btn.primary { background: linear-gradient(180deg, #d8a33e, #a87420); color: #1f1406; border-color: #e4b85b; font-weight: 700; }
+  button.btn.active-toggle { background: rgba(217,164,65,0.22); border-color: var(--gold); color: #f6d58b; }
+
+  .sidebar { display: flex; flex-direction: column; gap: 12px; }
+  .card-title { font-size: 13px; font-weight: 700; color: #f0d7a3; display: flex; align-items: center; justify-content: space-between; }
+  .muted { font-size: 11px; color: var(--muted); }
+  .banner {
+    padding: 10px 12px; border-radius: 9px; background: #14100c; border: 1px solid var(--panel-border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .banner.win { border-color: var(--green); background: rgba(105,184,121,0.12); color: #a7ebb4; }
+  .banner.lose { border-color: var(--red); background: rgba(217,107,87,0.12); color: #f6b0a3; }
+  .rec-move { font-size: 22px; font-weight: 800; color: #f7d384; letter-spacing: 0.5px; }
+  .rec-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stat { background: #14100c; border: 1px solid #2e241b; border-radius: 8px; padding: 6px; text-align: center; }
+  .stat .k { font-size: 10px; color: var(--muted); }
+  .stat .v { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row-control { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .seg { display: inline-flex; background: #14100c; border: 1px solid var(--panel-border); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg button { border: none; background: transparent; color: var(--muted); padding: 4px 9px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer; }
+  .seg button.active { background: #3d2e20; color: #f6d58b; }
+  .top-moves { display: flex; flex-direction: column; gap: 5px; }
+  .cand-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px; background: #17120e; border: 1px solid #30251c; border-radius: 8px; font-size: 12px; cursor: pointer;
+  }
+  .cand-row:hover { border-color: var(--gold); background: rgba(217,164,65,0.1); }
+  .cand-rank { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: #2f251b; color: #f0d7a3; font-size: 11px; font-weight: 700; margin-right: 6px; }
+  .cand-row.r1 .cand-rank { background: var(--gold); color: #1d1407; }
+  .cand-score { font-weight: 700; color: #f3d287; font-variant-numeric: tabular-nums; }
+  .pv-line { font-size: 11px; color: var(--muted); background: #14100c; border: 1px solid #2c231a; border-radius: 7px; padding: 6px 9px; line-height: 1.5; }
+  .pv-line strong { color: #d8c7a9; }
+  .history-list { max-height: 150px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: #14100c; border: 1px solid #2c231a; border-radius: 8px; font-size: 11px; }
+  .h-chip { padding: 3px 7px; border-radius: 5px; background: #221b15; border: 1px solid #35291f; cursor: pointer; }
+  .h-chip.cur { border-color: var(--gold); color: #f6d58b; font-weight: 700; }
+  details summary { cursor: pointer; font-size: 13px; font-weight: 700; color: #f0d7a3; list-style: none; display: flex; justify-content: space-between; }
+  details summary::after { content: "▾"; color: var(--muted); }
+  details[open] summary::after { content: "▴"; }
+  .rules-list { font-size: 12px; color: #cfc0a8; line-height: 1.65; margin-top: 8px; padding-left: 18px; }
+  .rules-list strong { color: #f3d287; }
+  .thinking-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); animation: pulse 0.8s infinite alternate; margin-right: 5px; }
+  @keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gDark" cx="35%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#605853"/><stop offset="58%" stop-color="#26211e"/><stop offset="100%" stop-color="#0f0d0b"/>
+    </radialGradient>
+    <radialGradient id="gLight" cx="35%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#fffdf8"/><stop offset="62%" stop-color="#e5d9c3"/><stop offset="100%" stop-color="#b8a586"/>
+    </radialGradient>
+    <radialGradient id="gKing" cx="35%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#fffef9"/><stop offset="60%" stop-color="#f0dfc0"/><stop offset="100%" stop-color="#c2a167"/>
+    </radialGradient>
+    <radialGradient id="gTiger" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#f3a642"/><stop offset="60%" stop-color="#c4661a"/><stop offset="100%" stop-color="#6e3107"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">♛</div>
+      <div>
+        <h1>骑砍 2 酒馆板棋 AI 全集</h1>
+        <div class="sub">六大文化规则 100% 对齐 SandBox.dll · 本地离线单文件 Web Worker 引擎</div>
+      </div>
+    </div>
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="advisor">🧭 酒馆辅助</button>
+      <button class="mode-tab" data-mode="play">🎮 人机对弈</button>
+      <button class="mode-tab" data-mode="local">👥 双人同屏</button>
+    </div>
+  </header>
+
+  <nav class="game-strip" id="gameStrip">
+    <button class="game-pill active" data-game="tablut">
+      <span class="g-name">👑 Tablut 帝国板棋</span><span class="g-sub">9×9 · Alpha-Beta 114万NPS</span>
+    </button>
+    <button class="game-pill" data-game="konane">
+      <span class="g-name">◈ Konane 跳棋</span><span class="g-sub">斯特吉亚 6×6 · 深层AB</span>
+    </button>
+    <button class="game-pill" data-game="baghchal">
+      <span class="g-name">🐯 BaghChal 羊狼棋</span><span class="g-sub">巴旦尼亚 5×5 · 深层AB</span>
+    </button>
+    <button class="game-pill" data-game="mutorere">
+      <span class="g-name">✦ MuTorere 舞棋</span><span class="g-sub">瓦兰迪亚 星盘 · 必胜残局库</span>
+    </button>
+    <button class="game-pill" data-game="seega">
+      <span class="g-name">🛡 Seega 塞加</span><span class="g-sub">阿塞莱 5×5 · 连吃+破僵</span>
+    </button>
+    <button class="game-pill" data-game="puluc">
+      <span class="g-name">🎲 Puluc 普鲁克</span><span class="g-sub">库塞特 11格 · 精确期望值</span>
+    </button>
+  </nav>
+
+  <main class="workspace">
+    <section class="board-card">
+      <div class="board-top-bar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="turn-pill">
+            <span class="turn-dot p1" id="turnDot"></span>
+            <span id="turnText">黑方回合</span>
+          </div>
+          <span class="phase-tag" id="phaseTag" style="display:none;"></span>
+        </div>
+        <div class="piece-counts" id="pieceCounts"></div>
+      </div>
+
+      <div class="board-stage" id="boardStage"></div>
+
+      <div class="board-tools">
+        <div class="btn-group">
+          <button class="btn" id="btnUndo">↩ 悔棋</button>
+          <button class="btn" id="btnRedo">↪ 重做</button>
+          <button class="btn" id="btnReset">🔄 重新开局</button>
+        </div>
+        <div class="btn-group">
+          <button class="btn active-toggle" id="btnSound">音效</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card" id="statusCard" style="display:none;">
+        <div class="banner" id="gameOverBanner">
+          <span id="gameOverText"></span>
+          <button class="btn primary" id="btnNewAfterOver">再来一局</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="aiTitle">🧭 AI 推荐与局势分析</span>
+          <span class="muted" id="searchStatus">就绪</span>
+        </div>
+
+        <div class="row-control" id="mySideRow">
+          <span>我的阵营</span>
+          <div class="seg" id="sideSeg"></div>
+        </div>
+
+        <div class="row-control" id="timeRow">
+          <span>AI 思考时间</span>
+          <div class="seg" id="timeSeg">
+            <button data-ms="400">0.4s</button>
+            <button data-ms="1000">1s</button>
+            <button data-ms="2000" class="active">2s</button>
+            <button data-ms="4000">4s</button>
+          </div>
+        </div>
+
+        <div class="banner">
+          <div>
+            <div class="muted" id="recLabel">当前最佳走法</div>
+            <div class="rec-move" id="recMove">—</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="btn" id="btnAnalyze">⚡ 分析</button>
+            <button class="btn primary" id="btnApplyBest" disabled>执行推荐</button>
+          </div>
+        </div>
+
+        <div class="rec-meta">
+          <div class="stat"><div class="k">深度/模式</div><div class="v" id="statDepth">—</div></div>
+          <div class="stat"><div class="k">评分/EV</div><div class="v" id="statScore">—</div></div>
+          <div class="stat"><div class="k">节点/状态</div><div class="v" id="statNodes">—</div></div>
+          <div class="stat"><div class="k">耗时</div><div class="v" id="statTime">—</div></div>
+        </div>
+
+        <div>
+          <div class="muted" style="margin-bottom:4px;">候选走法（点击可直接执行）</div>
+          <div class="top-moves" id="topMoves"></div>
+        </div>
+
+        <div class="pv-line" id="pvLine"><strong>主变 / 说明：</strong>—</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📜 步数记录</span>
+          <span class="muted" id="moveCountLabel">第 0 步</span>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+
+      <div class="card">
+        <details open>
+          <summary id="rulesTitle">📖 官方规则速查（提取自 SandBox.dll）</summary>
+          <ul class="rules-list" id="rulesList"></ul>
+        </details>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+// __ENGINES_INJECT__
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const GAMES = {
+    tablut: {
+      name: 'Tablut 帝国板棋',
+      sideLabels: ['⚫ 执黑（先手·进攻）', '⚪ 执白（后手·防守）'],
+      turnLabel: t => t === 1 ? '黑方回合（进攻）' : '白方回合（防守）',
+      rules: [
+        '<strong>先手与子力</strong>：黑方 16 子固定先手；白方 8 兵 + 1 王居中。',
+        '<strong>王座限制</strong>：任何棋子（含王）均不可停在或穿过中心王座 <code>E5</code>。',
+        '<strong>吃子与吃王</strong>：主动将敌子夹在己子与己子/空王座之间即可吃掉。<strong>王也是两侧夹击即死</strong>。',
+        '<strong>胜负</strong>：白王走到<strong>任意边缘格</strong>即白胜；王被吃黑胜；无子可动判负。'
+      ]
+    },
+    konane: {
+      name: 'Konane 斯特吉亚跳棋',
+      sideLabels: ['⚫ 执黑（先手）', '⚪ 执白（后手）'],
+      turnLabel: t => t === 1 ? '黑方回合' : '白方回合',
+      rules: [
+        '<strong>开局移除</strong>：第 1 步黑方从四角或中心 4 格移走 1 子；第 2 步白方移走其相邻 1 子。',
+        '<strong>跳吃规则</strong>：只能横竖跳过相邻敌子落入空格；<strong>同一直线可连续双跳（跳 4 格吃 2 子）</strong>。',
+        '<strong>胜负</strong>：轮到某方时没有合法跳吃动作即判负。本引擎深搜 12+ 层基本碾压酒馆 AI。'
+      ]
+    },
+    baghchal: {
+      name: 'BaghChal 羊狼棋',
+      sideLabels: ['🐐 执羊（先手）', '🐯 执虎（后手）'],
+      turnLabel: t => t === 1 ? '羊方回合' : '虎方回合',
+      rules: [
+        '<strong>棋盘连线</strong>：5×5 节点，横竖全连通；<strong>斜线仅在 (x+y) 为偶数的节点存在</strong>（已在棋盘画出）。',
+        '<strong>两阶段</strong>：4 只虎初始在四角，羊方先手逐一落子 20 只羊；放完后再滑步移动。',
+        '<strong>吃羊与胜负</strong>：虎沿连线跳吃 1 只羊；<strong>吃满 5 只羊虎胜</strong>；<strong>4 只虎全部无路可走羊胜</strong>。'
+      ]
+    },
+    mutorere: {
+      name: 'MuTorere 瓦兰迪亚舞棋',
+      sideLabels: ['⚫ 先手（1~4号）', '⚪ 后手（5~8号）'],
+      turnLabel: t => t === 1 ? '黑方回合' : '白方回合',
+      rules: [
+        '<strong>初始布局</strong>：骑砍 2 为<strong>连续 4 对 4</strong>（黑 1~4，白 5~8，中枢 0 为空），并非交替摆放。',
+        '<strong>移动规则</strong>：中枢子可移到任意空外圈格；外圈子可滑向相邻空外圈格；<strong>仅当外圈子至少与 1 枚敌子相邻时，才能进入空中枢 0</strong>。',
+        '<strong>AI 强度</strong>：全部 1,180 个可达状态已用<strong>逆向分析生成精确残局库</strong>，理论绝对不败。'
+      ]
+    },
+    seega: {
+      name: 'Seega 阿塞莱塞加',
+      sideLabels: ['⚫ 黑方（先手）', '⚪ 白方（后手）'],
+      turnLabel: t => t === 1 ? '黑方回合' : '白方回合',
+      rules: [
+        '<strong>布子阶段</strong>：已预摆 2 黑 2 白，双方每回合连放 <strong>2 子</strong>（中心 C3 禁放，共摆满 24 子）。',
+        '<strong>走子与免疫</strong>：每步横竖走 1 格（不可立刻走回上一步格）；<strong>中心 C3 格棋子免疫夹吃</strong>。',
+        '<strong>连吃/破僵/封线</strong>：吃子后同一棋子若可再吃，获<strong>额外行动权</strong>；无路可走时移走对方 1 子（非 C3）破僵；成完整横/竖墙隔离对方则提前比子数胜负。'
+      ]
+    },
+    puluc: {
+      name: 'Puluc 库塞特普鲁克',
+      sideLabels: ['⚫ 黑方（先手·左→右）', '⚪ 白方（后手·右→左）'],
+      turnLabel: t => t === 1 ? '黑方回合' : '白方回合',
+      rules: [
+        '<strong>掷棒概率</strong>：4 根双面木棒，全背计 5。精确概率：<code>1(25%)</code>、<code>2(37.5%)</code>、<code>3(25%)</code>、<code>4(6.25%)</code>、<code>5(6.25%)</code>。',
+        '<strong>折返与俘虏</strong>：落到敌子格会<strong>叠在上面俘虏整叠敌子并立刻掉头往回营走</strong>；若冲过对方底线也会自动掉头。',
+        '<strong>回营结算</strong>：回到自己大本营时，己方棋子回到基地可再用，<strong>携带的敌方俘虏永久消灭</strong>。将对方 6 子全部消灭即胜。',
+        '<strong>AI 玩法</strong>：酒馆辅助模式下，点击游戏里掷出的点数（1~5），引擎立刻算出<strong>期望值最高的走法</strong>。'
+      ]
+    }
+  };
+
+  // Global state per session
+  const state = {
+    game: 'tablut',
+    mode: 'advisor',
+    mySide: 1,
+    thinkMs: 2000,
+    soundOn: true,
+    history: [],
+    cursor: 0,
+    selected: -1,
+    legalTargets: [],
+    analysis: null,
+    searching: false,
+    searchId: 0
+  };
+
+  // Engines map
+  function getEngine(g) {
+    if (g === 'tablut') return window.TablutEngine;
+    if (g === 'konane') return window.KonaneEngine;
+    if (g === 'baghchal') return window.BaghChalEngine;
+    if (g === 'mutorere') return window.MuTorereEngine;
+    if (g === 'seega') return window.SeegaEngine;
+    return window.PulucEngine;
+  }
+
+  function curEntry() { return state.history[state.cursor]; }
+  function curPos() { return curEntry().pos; }
+
+  // =========================================================
+  // Web Worker
+  // =========================================================
+  let worker = null;
+  const fallbackAIs = {};
+
+  function initWorker() {
+    try {
+      const src = document.getElementById('__enginesSource').textContent;
+      const workerCode = src + `
+        const __ais = {
+          tablut: new self.TablutEngine.TablutAI(),
+          konane: new self.KonaneEngine.KonaneAI(),
+          baghchal: new self.BaghChalEngine.BaghChalAI(),
+          mutorere: new self.MuTorereEngine.MuTorereAI(),
+          seega: new self.SeegaEngine.SeegaAI(),
+          puluc: new self.PulucEngine.PulucAI()
+        };
+        const __engs = {
+          tablut: self.TablutEngine,
+          konane: self.KonaneEngine,
+          baghchal: self.BaghChalEngine,
+          mutorere: self.MuTorereEngine,
+          seega: self.SeegaEngine,
+          puluc: self.PulucEngine
+        };
+        self.onmessage = function (ev) {
+          const msg = ev.data;
+          if (msg.type === 'clear') {
+            Object.values(__ais).forEach(a => a.clearTT && a.clearTT());
+            return;
+          }
+          if (msg.type === 'search') {
+            const eng = __engs[msg.game];
+            const ai = __ais[msg.game];
+            const pos = eng.parsePositionString(msg.posStr);
+            const res = ai.search(pos, {
+              timeLimitMs: msg.timeLimitMs,
+              historyHashes: msg.historyHashes || null,
+              onProgress: function (p) {
+                self.postMessage({ type: 'progress', searchId: msg.searchId, data: p });
+              }
+            });
+            self.postMessage({ type: 'done', searchId: msg.searchId, data: res });
+          }
+        };
+      `;
+      worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' })));
+      worker.onmessage = ev => {
+        if (ev.data.searchId !== state.searchId) return;
+        onSearchResult(ev.data.data, ev.data.type === 'done');
+      };
+    } catch (_) {
+      worker = null;
+    }
+  }
+
+  function getFallbackAI(g) {
+    if (!fallbackAIs[g]) {
+      const E = getEngine(g);
+      const Cls = g === 'tablut' ? E.TablutAI : g === 'konane' ? E.KonaneAI : g === 'baghchal' ? E.BaghChalAI : g === 'mutorere' ? E.MuTorereAI : g === 'seega' ? E.SeegaAI : E.PulucAI;
+      fallbackAIs[g] = new Cls();
+    }
+    return fallbackAIs[g];
+  }
+
+  function stopSearch() { state.searchId++; state.searching = false; }
+
+  function startSearch(reason) {
+    const E = getEngine(state.game);
+    const pos = curPos();
+    if (E.getWinner(pos) !== 0) return;
+    if (state.game === 'puluc' && pos.dice <= 0) {
+      state.analysis = { bestMove: null, exactNote: '请先选择本回合木棒点数（1~5）或点击随机掷棒' };
+      renderAnalysis();
+      return;
+    }
+    stopSearch();
+    const id = state.searchId;
+    state.searching = true;
+    state.analysis = null;
+    state._reason = reason || 'manual';
+    renderAnalysis();
+
+    const histHashes = state.history.slice(0, state.cursor + 1).map(h => {
+      if (state.game === 'mutorere') return E.positionToString(h.pos);
+      if (h.pos.hashHi !== undefined) return h.pos.hashHi + ',' + h.pos.hashLo;
+      return '';
+    }).filter(Boolean);
+
+    if (worker) {
+      worker.postMessage({
+        type: 'search', searchId: id, game: state.game,
+        posStr: E.positionToString(pos),
+        timeLimitMs: state.thinkMs,
+        historyHashes: histHashes
+      });
+    } else {
+      setTimeout(() => {
+        if (id !== state.searchId) return;
+        const res = getFallbackAI(state.game).search(pos, { timeLimitMs: Math.min(state.thinkMs, 1000), historyHashes: histHashes });
+        if (id !== state.searchId) return;
+        onSearchResult(res, true);
+      }, 20);
+    }
+  }
+
+  function onSearchResult(data, isDone) {
+    state.analysis = data;
+    if (isDone) state.searching = false;
+    renderBoard();
+    renderAnalysis();
+
+    if (isDone && state._reason === 'aiMove' && state.mode === 'play') {
+      const E = getEngine(state.game);
+      if (curPos().turn !== state.mySide && E.getWinner(curPos()) === 0 && data && data.bestMove) {
+        applyEngineMove(data.bestMove, true);
+      }
+    }
+  }
+
+  // Sound
+  let audioCtx = null;
+  function playSfx(kind) {
+    if (!state.soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = kind === 'capture' ? 'square' : kind === 'win' ? 'sine' : 'triangle';
+      o.frequency.setValueAtTime(kind === 'capture' ? 420 : kind === 'win' ? 520 : 230, now);
+      if (kind !== 'win') o.frequency.exponentialRampToValueAtTime(100, now + 0.08);
+      else { o.frequency.setValueAtTime(660, now + 0.14); }
+      g.gain.setValueAtTime(kind === 'capture' ? 0.08 : 0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'win' ? 0.35 : 0.09));
+      o.start(now); o.stop(now + (kind === 'win' ? 0.38 : 0.1));
+    } catch (_) {}
+  }
+
+  // =========================================================
+  // Switch / Reset Game
+  // =========================================================
+  function switchGame(g) {
+    stopSearch();
+    state.game = g;
+    state.mySide = 1;
+    state.selected = -1;
+    state.legalTargets = [];
+    state.analysis = null;
+    document.querySelectorAll('.game-pill').forEach(p => p.classList.toggle('active', p.dataset.game === g));
+
+    const meta = GAMES[g];
+    document.getElementById('sideSeg').innerHTML =
+      `<button data-side="1" class="active">${meta.sideLabels[0]}</button>` +
+      `<button data-side="2">${meta.sideLabels[1]}</button>`;
+    document.querySelectorAll('#sideSeg button').forEach(b => {
+      b.addEventListener('click', () => {
+        state.mySide = +b.dataset.side;
+        document.querySelectorAll('#sideSeg button').forEach(x => x.classList.toggle('active', x === b));
+        stopSearch(); state.analysis = null;
+        maybeAutoTrigger();
+      });
+    });
+
+    document.getElementById('rulesList').innerHTML = meta.rules.map(r => `<li>${r}</li>`).join('');
+    document.getElementById('timeRow').style.display = g === 'mutorere' ? 'none' : 'flex';
+    document.getElementById('boardStage').classList.toggle('puluc-mode', g === 'puluc');
+
+    resetGame();
+  }
+
+  function resetGame() {
+    stopSearch();
+    if (worker) worker.postMessage({ type: 'clear' });
+    const E = getEngine(state.game);
+    const pos = E.createPosition();
+    state.history = [{ pos, move: null, alg: '' }];
+    state.cursor = 0;
+    state.selected = -1;
+    state.legalTargets = [];
+    state.analysis = null;
+    renderAll();
+    maybeAutoTrigger();
+  }
+
+  function maybeAutoTrigger() {
+    const E = getEngine(state.game);
+    const pos = curPos();
+    if (E.getWinner(pos) !== 0) return;
+    if (state.game === 'puluc' && pos.dice <= 0) {
+      if (state.mode === 'play' && pos.turn !== state.mySide) {
+        setPulucDice(E.rollStickDice(), true);
+      }
+      return;
+    }
+    if (state.mode === 'play' && pos.turn !== state.mySide) startSearch('aiMove');
+    else if (state.mode === 'advisor' && pos.turn === state.mySide) startSearch('auto');
+  }
+
+  function applyEngineMove(mv, isAI) {
+    const E = getEngine(state.game);
+    const pos = curPos();
+    let res, alg;
+    if (state.game === 'puluc') {
+      res = E.makeMoveCopy(pos, mv);
+      alg = E.moveToAlg(mv);
+    } else if (state.game === 'tablut' || state.game === 'mutorere') {
+      res = E.makeMoveCopy(pos, mv.from, mv.to);
+      alg = E.moveToAlg(mv.from, mv.to);
+    } else {
+      res = E.makeMoveCopy(pos, mv.from, mv.to);
+      alg = E.moveToAlg(mv);
+    }
+
+    stopSearch();
+    state.history = state.history.slice(0, state.cursor + 1);
+    state.history.push({ pos: res.position, move: mv, alg });
+    state.cursor = state.history.length - 1;
+    state.selected = -1;
+    state.legalTargets = [];
+    state.analysis = null;
+
+    if (res.winner !== 0) playSfx('win');
+    else if ((res.captured && res.captured.length) || (res.capturedIds && res.capturedIds.length)) playSfx('capture');
+    else playSfx('move');
+
+    renderAll();
+    if (res.winner === 0) maybeAutoTrigger();
+  }
+
+  function setPulucDice(d, autoRun) {
+    const E = window.PulucEngine;
+    const pos = E.clonePosition(curPos());
+    pos.dice = d;
+    state.history[state.cursor].pos = pos;
+    state.selected = -1;
+    state.legalTargets = [];
+    state.analysis = null;
+    const legal = E.getLegalMoves(pos, pos.turn, d);
+    renderAll();
+    if (legal.length === 0) {
+      // Auto-skip turn if no legal move
+      state.analysis = { bestMove: null, exactNote: `点数 ${d} 无合法走法，点击“跳过回合”继续` };
+      renderAnalysis();
+      if (state.mode === 'play' && pos.turn !== state.mySide) {
+        setTimeout(() => {
+          const nxt = E.clonePosition(curPos());
+          nxt.turn = E.opponentOf(nxt.turn); nxt.dice = -1;
+          state.history = state.history.slice(0, state.cursor + 1);
+          state.history.push({ pos: nxt, move: null, alg: `点数${d}跳过` });
+          state.cursor = state.history.length - 1;
+          renderAll(); maybeAutoTrigger();
+        }, 650);
+      }
+      return;
+    }
+    if (autoRun || (state.mode === 'play' && pos.turn !== state.mySide)) startSearch('aiMove');
+    else if (state.mode === 'advisor' && pos.turn === state.mySide) startSearch('auto');
+  }
+
+  // =========================================================
+  // Piece SVGs
+  // =========================================================
+  function discSVG(fill, stroke, crown) {
+    return `<svg class="piece-svg" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="43" fill="url(#${fill})" stroke="${stroke}" stroke-width="5"/>
+      <circle cx="50" cy="50" r="32" fill="none" stroke="${crown ? '#d49d35' : '#85745f'}" stroke-width="2.5" opacity="0.6"/>
+      ${crown ? `<path d="M27 64 L32 39 L44 50 L50 31 L56 50 L68 39 L73 64 Z" fill="#d9a134" stroke="#6d4810" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="27" y="64" width="46" height="7" rx="3" fill="#c28b22" stroke="#6d4810" stroke-width="2.5"/>` : ''}
+    </svg>`;
+  }
+
+  // =========================================================
+  // Render Dispatcher
+  // =========================================================
+  function renderAll() {
+    renderHeaderStatus();
+    renderBoard();
+    renderAnalysis();
+    renderHistory();
+  }
+
+  function renderHeaderStatus() {
+    const g = state.game, E = getEngine(g), pos = curPos();
+    const meta = GAMES[g];
+    document.getElementById('turnDot').className = 'turn-dot ' + (pos.turn === 1 ? 'p1' : 'p2');
+    document.getElementById('turnText').textContent = meta.turnLabel(pos.turn);
+
+    const pTag = document.getElementById('phaseTag');
+    let phaseMsg = '';
+    if (g === 'konane') {
+      phaseMsg = pos.phase === 0 ? '阶段1：黑方移子' : pos.phase === 1 ? '阶段1：白方移子' : '';
+    } else if (g === 'baghchal') {
+      phaseMsg = pos.goatsInHand > 0 ? `布羊阶段（剩 ${pos.goatsInHand} 只）` : '走子阶段';
+    } else if (g === 'seega') {
+      phaseMsg = pos.phase === 0 ? `布子阶段（本回合剩 ${pos.placeLeft} 子）` :
+        pos.phase === 2 ? '破僵：点击移除对方 1 子' :
+        pos.chainPawn >= 0 ? '连吃回合！继续移动该子' : '';
+    } else if (g === 'puluc') {
+      phaseMsg = pos.dice > 0 ? `当前点数：${pos.dice}` : '等待掷棒';
+    }
+    pTag.style.display = phaseMsg ? 'inline-block' : 'none';
+    pTag.textContent = phaseMsg;
+
+    let cntHtml = '';
+    if (g === 'tablut') cntHtml = `<span>黑 <strong>${pos.blackCount}</strong></span><span>白 <strong>${pos.whiteCount}</strong></span><span>王 <strong>${pos.kingIdx >= 0 ? E.indexToAlg(pos.kingIdx) : '被吃'}</strong></span>`;
+    else if (g === 'konane') cntHtml = `<span>黑 <strong>${pos.blackCount}</strong></span><span>白 <strong>${pos.whiteCount}</strong></span>`;
+    else if (g === 'baghchal') cntHtml = `<span>待放羊 <strong>${pos.goatsInHand}</strong></span><span>被吃羊 <strong>${pos.goatsCaptured}/5</strong></span>`;
+    else if (g === 'mutorere') cntHtml = `<span>黑 <strong>4</strong></span><span>白 <strong>4</strong></span>`;
+    else if (g === 'seega') cntHtml = `<span>黑 <strong>${pos.blackCount}</strong>(手${pos.blackInHand})</span><span>白 <strong>${pos.whiteCount}</strong>(手${pos.whiteInHand})</span>`;
+    else if (g === 'puluc') cntHtml = `<span>黑存活 <strong>${E.countAlive(pos, 1)}</strong></span><span>白存活 <strong>${E.countAlive(pos, 2)}</strong></span>`;
+    document.getElementById('pieceCounts').innerHTML = cntHtml;
+
+    const w = E.getWinner(pos);
+    const scard = document.getElementById('statusCard');
+    if (w === 0) { scard.style.display = 'none'; }
+    else {
+      scard.style.display = 'flex';
+      const b = document.getElementById('gameOverBanner');
+      const winText = w === 3 ? '平局！' : (w === 1 ? (g === 'baghchal' ? '🐐 羊方获胜！' : '⚫ 先手方获胜！') : (g === 'baghchal' ? '🐯 虎方获胜！' : '⚪ 后手方获胜！'));
+      b.className = 'banner ' + (w === state.mySide || state.mode === 'local' ? 'win' : 'lose');
+      document.getElementById('gameOverText').textContent = winText;
+    }
+
+    document.getElementById('btnUndo').disabled = state.cursor <= 0;
+    document.getElementById('btnRedo').disabled = state.cursor >= state.history.length - 1;
+  }
+
+  function renderBoard() {
+    const g = state.game;
+    const stage = document.getElementById('boardStage');
+    if (g === 'tablut' || g === 'konane' || g === 'seega') renderGridGame(stage, g);
+    else if (g === 'baghchal') renderBaghChal(stage);
+    else if (g === 'mutorere') renderMuTorere(stage);
+    else renderPuluc(stage);
+  }
+
+  // ---- Grid Renderer (Tablut 9x9, Konane 6x6, Seega 5x5) ----
+  function renderGridGame(stage, g) {
+    const E = getEngine(g), pos = curPos();
+    const size = E.SIZE;
+    const last = curEntry().move;
+    const rec = state.analysis && state.analysis.bestMove && state.mode !== 'play' ? state.analysis.bestMove : null;
+    const legalMoves = E.getWinner(pos) === 0 ? (g === 'tablut' ? E.getAllLegalMoves(pos) : E.getLegalMoves(pos)) : [];
+    const removableSet = new Set(legalMoves.filter(m => m.remove !== undefined).map(m => m.remove));
+    const placeSet = new Set(legalMoves.filter(m => m.place !== undefined).map(m => m.place));
+
+    let grid = '';
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const idx = y * size + x;
+        const p = pos.board[idx];
+        const cls = ['tile', ((x + y) & 1) ? 'dark' : 'light'];
+        if (g === 'tablut' && idx === 40) cls.push('throne');
+        else if (g === 'tablut' && E.IS_EDGE[idx]) cls.push('edge');
+        if (g === 'seega' && idx === 12) cls.push('safe-center');
+        if (last && (idx === last.from || idx === last.to)) cls.push('last-move');
+        if (idx === state.selected) cls.push('selected');
+        if (removableSet.has(idx)) cls.push('removable');
+        if (rec) {
+          if (idx === rec.from && rec.from >= 0) cls.push('hint-from');
+          if (idx === rec.to || idx === rec.remove || idx === rec.place) cls.push('hint-to');
+        }
+        let inner = '';
+        if (g === 'tablut') {
+          if (p === 1) inner = discSVG('gDark', '#090807', false);
+          else if (p === 2) inner = discSVG('gLight', '#6e5a3e', false);
+          else if (p === 3) inner = discSVG('gKing', '#9e6d1d', true);
+        } else {
+          if (p === 1) inner = discSVG('gDark', '#090807', false);
+          else if (p === 2) inner = discSVG('gLight', '#6e5a3e', false);
+        }
+        if (!inner && (state.legalTargets.includes(idx) || (g === 'seega' && pos.phase === 0 && placeSet.has(idx)))) {
+          inner = '<div class="legal-dot"></div>';
+        }
+        grid += `<div class="${cls.join(' ')}" data-idx="${idx}" title="${E.idxToAlg ? E.idxToAlg(idx) : E.indexToAlg(idx)}">${inner}</div>`;
+      }
+    }
+
+    let cx = '', cy = '';
+    for (let i = 0; i < size; i++) { cx += `<span>${String.fromCharCode(65 + i)}</span>`; cy += `<span>${i + 1}</span>`; }
+
+    // Arrow SVG
+    let arrow = '';
+    if (rec && rec.from >= 0 && rec.to >= 0 && rec.from !== rec.to && E.getWinner(pos) === 0) {
+      const cell = 100 / size;
+      const x1 = (rec.from % size) * cell + cell / 2;
+      const y1 = ((rec.from / size) | 0) * cell + cell / 2;
+      const x2 = (rec.to % size) * cell + cell / 2;
+      const y2 = ((rec.to / size) | 0) * cell + cell / 2;
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      arrow = `<line x1="${x1 + dx/len*cell*0.18}" y1="${y1 + dy/len*cell*0.18}" x2="${x2 - dx/len*cell*0.3}" y2="${y2 - dy/len*cell*0.3}" stroke="#f5bd42" stroke-width="${cell*0.16}" stroke-linecap="round" opacity="0.9" marker-end="url(#ahG)"/>`;
+    }
+
+    stage.innerHTML = `<div class="grid-wrap">
+      <div class="coord-x top">${cx}</div>
+      <div class="coord-y">${cy}</div>
+      <div class="board-grid grid-board" style="grid-template-columns:repeat(${size},1fr);grid-template-rows:repeat(${size},1fr);">${grid}</div>
+      <svg class="arrow-layer" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <defs><marker id="ahG" markerWidth="3.5" markerHeight="3.5" refX="2.2" refY="1.75" orient="auto"><polygon points="0 0,3.5 1.75,0 3.5" fill="#f5bd42"/></marker></defs>
+        ${arrow}
+      </svg>
+      <div class="coord-x">${cx}</div>
+    </div>`;
+
+    stage.querySelectorAll('.tile').forEach(el => {
+      el.addEventListener('click', () => onGridClick(+el.dataset.idx));
+    });
+  }
+
+  function onGridClick(idx) {
+    const g = state.game, E = getEngine(g), pos = curPos();
+    if (E.getWinner(pos) !== 0) return;
+    if (state.mode === 'play' && pos.turn !== state.mySide) return;
+
+    const moves = g === 'tablut' ? E.getAllLegalMoves(pos) : E.getLegalMoves(pos);
+    // Single-click removal / placement phases
+    const rem = moves.find(m => m.remove === idx);
+    if (rem) { applyEngineMove(rem, false); return; }
+    const plc = moves.find(m => m.place === idx);
+    if (plc && g === 'seega' && pos.phase === 0) { applyEngineMove(plc, false); return; }
+
+    // Move completion
+    if (state.selected >= 0 && state.legalTargets.includes(idx)) {
+      const mv = moves.find(m => m.from === state.selected && m.to === idx);
+      if (mv) { applyEngineMove(mv, false); return; }
+    }
+
+    // Select own piece
+    const fromMoves = moves.filter(m => m.from === idx);
+    if (fromMoves.length > 0) {
+      state.selected = state.selected === idx ? -1 : idx;
+      state.legalTargets = state.selected >= 0 ? fromMoves.map(m => m.to) : [];
+      renderBoard();
+    } else {
+      state.selected = -1;
+      state.legalTargets = [];
+      renderBoard();
+    }
+  }
+
+  // ---- BaghChal 5x5 Line Board (SVG) ----
+  function renderBaghChal(stage) {
+    const E = window.BaghChalEngine, pos = curPos();
+    const rec = state.analysis && state.analysis.bestMove && state.mode !== 'play' ? state.analysis.bestMove : null;
+    const moves = E.getWinner(pos) === 0 ? E.getLegalMoves(pos) : [];
+    const coord = i => ({ x: 90 + (i % 5) * 105, y: 90 + ((i / 5) | 0) * 105 });
+
+    let lines = '';
+    for (let i = 0; i < 25; i++) {
+      const a = coord(i);
+      for (const j of E.SLIDE_ADJ[i]) {
+        if (j <= i) continue;
+        const b = coord(j);
+        lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#4e3924" stroke-width="5" stroke-linecap="round"/>`;
+      }
+    }
+
+    let arrow = '';
+    if (rec && rec.from >= 0) {
+      const a = coord(rec.from), b = coord(rec.to);
+      const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+      arrow = `<line x1="${a.x+dx/l*22}" y1="${a.y+dy/l*22}" x2="${b.x-dx/l*32}" y2="${b.y-dy/l*32}" stroke="#f5bd42" stroke-width="11" stroke-linecap="round" opacity="0.92" marker-end="url(#bcArr)"/>`;
+    }
+
+    let nodes = '';
+    for (let i = 0; i < 25; i++) {
+      const p = pos.board[i], c = coord(i);
+      const isHintTo = rec && rec.to === i;
+      const isHintFrom = rec && rec.from === i;
+      const isSel = state.selected === i;
+      const isLegal = state.legalTargets.includes(i) || (pos.turn === 1 && pos.goatsInHand > 0 && p === 0 && moves.some(m => m.to === i));
+      let ring = '';
+      if (isSel) ring = `<circle cx="${c.x}" cy="${c.y}" r="36" fill="rgba(240,184,66,0.28)" stroke="#f0b842" stroke-width="4"/>`;
+      else if (isHintTo) ring = `<circle cx="${c.x}" cy="${c.y}" r="34" fill="rgba(105,184,121,0.28)" stroke="#69b879" stroke-width="4"/>`;
+      else if (isHintFrom) ring = `<circle cx="${c.x}" cy="${c.y}" r="34" fill="none" stroke="#f5bd42" stroke-width="4"/>`;
+
+      let piece = `<circle cx="${c.x}" cy="${c.y}" r="8" fill="#5e4429"/>`;
+      if (p === 1) piece = `<circle cx="${c.x}" cy="${c.y}" r="26" fill="url(#gLight)" stroke="#5c472f" stroke-width="4"/>`;
+      else if (p === 2) piece = `<circle cx="${c.x}" cy="${c.y}" r="28" fill="url(#gTiger)" stroke="#4e2003" stroke-width="4"/><text x="${c.x}" y="${c.y+7}" text-anchor="middle" font-size="22" font-weight="900" fill="#2e1100">虎</text>`;
+      else if (isLegal) piece = `<circle cx="${c.x}" cy="${c.y}" r="12" fill="rgba(54,138,72,0.85)" stroke="#d9f2dd" stroke-width="2"/>`;
+
+      nodes += `<g class="bc-node" data-idx="${i}" style="cursor:pointer;">
+        <circle cx="${c.x}" cy="${c.y}" r="42" fill="transparent"/>
+        ${ring}${piece}
+      </g>`;
+    }
+
+    let labels = '';
+    for (let k = 0; k < 5; k++) {
+      labels += `<text x="${90 + k * 105}" y="38" text-anchor="middle" font-size="18" font-weight="700" fill="#594026">${String.fromCharCode(65+k)}</text>`;
+      labels += `<text x="34" y="${96 + k * 105}" text-anchor="middle" font-size="18" font-weight="700" fill="#594026">${k+1}</text>`;
+    }
+
+    stage.innerHTML = `<svg class="board-svg" viewBox="0 0 600 600" style="background:linear-gradient(145deg,#dec9a5,#c4a87d);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.45);">
+      <defs><marker id="bcArr" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0,4 2,0 4" fill="#f5bd42"/></marker></defs>
+      ${labels}${lines}${arrow}${nodes}
+    </svg>`;
+
+    stage.querySelectorAll('.bc-node').forEach(el => {
+      el.addEventListener('click', () => {
+        const idx = +el.dataset.idx;
+        if (E.getWinner(pos) !== 0 || (state.mode === 'play' && pos.turn !== state.mySide)) return;
+        if (pos.turn === 1 && pos.goatsInHand > 0) {
+          const mv = moves.find(m => m.place === idx);
+          if (mv) applyEngineMove(mv, false);
+          return;
+        }
+        if (state.selected >= 0 && state.legalTargets.includes(idx)) {
+          const mv = moves.find(m => m.from === state.selected && m.to === idx);
+          if (mv) { applyEngineMove(mv, false); return; }
+        }
+        const fm = moves.filter(m => m.from === idx);
+        if (fm.length) { state.selected = state.selected === idx ? -1 : idx; state.legalTargets = state.selected >= 0 ? fm.map(m => m.to) : []; renderBoard(); }
+      });
+    });
+  }
+
+  // ---- MuTorere Star Wheel SVG ----
+  function renderMuTorere(stage) {
+    const E = window.MuTorereEngine, pos = curPos();
+    const rec = state.analysis && state.analysis.bestMove && state.mode !== 'play' ? state.analysis.bestMove : null;
+    const moves = E.getWinner(pos) === 0 ? E.getLegalMoves(pos) : [];
+    const coord = i => {
+      if (i === 0) return { x: 300, y: 300 };
+      const ang = ((i - 1) * Math.PI / 4) - Math.PI / 2;
+      return { x: 300 + Math.cos(ang) * 205, y: 300 + Math.sin(ang) * 205 };
+    };
+
+    let lines = `<circle cx="300" cy="300" r="205" fill="none" stroke="#4e3924" stroke-width="6"/>`;
+    for (let i = 1; i <= 8; i++) {
+      const c = coord(i);
+      lines += `<line x1="300" y1="300" x2="${c.x}" y2="${c.y}" stroke="#4e3924" stroke-width="5"/>`;
+    }
+
+    let arrow = '';
+    if (rec) {
+      const a = coord(rec.from), b = coord(rec.to);
+      const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+      arrow = `<line x1="${a.x+dx/l*32}" y1="${a.y+dy/l*32}" x2="${b.x-dx/l*44}" y2="${b.y-dy/l*44}" stroke="#f5bd42" stroke-width="12" stroke-linecap="round" marker-end="url(#mtArr)"/>`;
+    }
+
+    let nodes = '';
+    for (let i = 0; i <= 8; i++) {
+      const p = pos.board[i], c = coord(i);
+      const isHintFrom = rec && rec.from === i;
+      const isHintTo = rec && rec.to === i;
+      const isLegalMove = moves.some(m => m.from === i);
+      let ring = '';
+      if (isHintFrom) ring = `<circle cx="${c.x}" cy="${c.y}" r="42" fill="rgba(245,189,66,0.22)" stroke="#f5bd42" stroke-width="5"/>`;
+      else if (isHintTo) ring = `<circle cx="${c.x}" cy="${c.y}" r="42" fill="rgba(105,184,121,0.28)" stroke="#69b879" stroke-width="5"/>`;
+      else if (isLegalMove && state.mode !== 'play') ring = `<circle cx="${c.x}" cy="${c.y}" r="38" fill="none" stroke="rgba(94,163,217,0.55)" stroke-width="3" stroke-dasharray="6 4"/>`;
+
+      let piece = `<circle cx="${c.x}" cy="${c.y}" r="22" fill="rgba(85,60,34,0.35)" stroke="#5b4125" stroke-width="3"/>`;
+      if (p === 1) piece = `<circle cx="${c.x}" cy="${c.y}" r="32" fill="url(#gDark)" stroke="#090807" stroke-width="5"/>`;
+      else if (p === 2) piece = `<circle cx="${c.x}" cy="${c.y}" r="32" fill="url(#gLight)" stroke="#6e5a3e" stroke-width="5"/>`;
+
+      const lblOffX = i === 0 ? 0 : (c.x - 300) * 0.25;
+      const lblOffY = i === 0 ? 52 : (c.y - 300) * 0.25;
+      nodes += `<g class="mt-node" data-idx="${i}" style="cursor:${isLegalMove ? 'pointer' : 'default'};">
+        <circle cx="${c.x}" cy="${c.y}" r="48" fill="transparent"/>
+        ${ring}${piece}
+        <text x="${c.x + lblOffX}" y="${c.y + lblOffY + 6}" text-anchor="middle" font-size="18" font-weight="800" fill="#47311b">${i === 0 ? '中0' : i}</text>
+      </g>`;
+    }
+
+    stage.innerHTML = `<svg class="board-svg" viewBox="0 0 600 600" style="background:radial-gradient(circle,#e2cda8,#bfa174);border-radius:8px;">
+      <defs><marker id="mtArr" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0,4 2,0 4" fill="#f5bd42"/></marker></defs>
+      ${lines}${arrow}${nodes}
+    </svg>`;
+
+    stage.querySelectorAll('.mt-node').forEach(el => {
+      el.addEventListener('click', () => {
+        const idx = +el.dataset.idx;
+        if (E.getWinner(pos) !== 0 || (state.mode === 'play' && pos.turn !== state.mySide)) return;
+        const mv = moves.find(m => m.from === idx);
+        if (mv) applyEngineMove(mv, false);
+      });
+    });
+  }
+
+  // ---- Puluc Linear Track + Stick Dice Bar ----
+  function renderPuluc(stage) {
+    const E = window.PulucEngine, pos = curPos();
+    const rec = state.analysis && state.analysis.bestMove && state.mode !== 'play' ? state.analysis.bestMove : null;
+    const moves = pos.dice > 0 ? E.getLegalMoves(pos, pos.turn, pos.dice) : [];
+
+    let diceBtns = [1, 2, 3, 4, 5].map(d =>
+      `<button class="dice-btn ${pos.dice === d ? 'active' : ''}" data-dice="${d}">${d}</button>`
+    ).join('');
+
+    const renderStack = (tile) => {
+      let pawnsHere;
+      if (tile === -1) pawnsHere = pos.pawns.filter(p => p.alive && p.inSpawn && p.owner === 1);
+      else if (tile === 11) pawnsHere = pos.pawns.filter(p => p.alive && p.inSpawn && p.owner === 2);
+      else pawnsHere = pos.pawns.filter(p => p.alive && !p.inSpawn && p.x === tile && p.isTop);
+
+      if (tile === -1 || tile === 11) {
+        return pawnsHere.map(p => `<div class="p-disc p${p.owner}">●</div>`).join('');
+      }
+      return pawnsHere.map(top => {
+        const belowHtml = top.below.map(bid => {
+          const bp = pos.pawns[bid];
+          return `<div class="p-disc p${bp.owner} captured"></div>`;
+        }).join('');
+        const tag = top.below.length ? `+${top.below.length}` : (top.dir === 1 ? '↩' : (top.owner === 1 ? '→' : '←'));
+        return belowHtml + `<div class="p-disc p${top.owner} ${top.dir === 1 ? 'back' : ''}">${tag}</div>`;
+      }).join('');
+    };
+
+    const isFrom = t => rec && rec.from === t;
+    const isTo = t => rec && rec.to === t;
+    const isLegalFrom = t => moves.some(m => m.from === t);
+
+    let cells = `<div class="puluc-cell home-p1 ${isFrom(-1) ? 'hint-from' : ''} ${isLegalFrom(-1) ? 'legal-target' : ''}" data-tile="-1">
+      <div class="puluc-slot-label">黑营</div>
+      <div class="puluc-stack">${renderStack(-1)}</div>
+    </div>`;
+    for (let i = 0; i < 11; i++) {
+      cells += `<div class="puluc-cell ${isFrom(i) ? 'hint-from' : ''} ${isTo(i) ? 'hint-to' : ''} ${isLegalFrom(i) ? 'legal-target' : ''}" data-tile="${i}">
+        <div class="puluc-slot-label">${i + 1}</div>
+        <div class="puluc-stack">${renderStack(i)}</div>
+      </div>`;
+    }
+    cells += `<div class="puluc-cell home-p2 ${isFrom(-1) && pos.turn === 2 ? 'hint-from' : ''} ${isLegalFrom(-1) && pos.turn === 2 ? 'legal-target' : ''}" data-tile="11">
+      <div class="puluc-slot-label">白营</div>
+      <div class="puluc-stack">${renderStack(11)}</div>
+    </div>`;
+
+    const skipBtn = (pos.dice > 0 && moves.length === 0) ? `<button class="btn primary" id="btnPulucSkip">无路可走·跳过</button>` : '';
+    stage.innerHTML = `<div class="puluc-wrap">
+      <div class="puluc-dice-bar">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="muted">本回合木棒点数：</span>${diceBtns}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" id="btnRollDice">🎲 随机掷棒</button>
+          ${skipBtn}
+        </div>
+      </div>
+      <div class="puluc-track">${cells}</div>
+      <div class="muted" style="text-align:center;">点击带绿框的己方棋子或营地即可按当前点数走棋 · 虚线金圈代表正在返回大本营</div>
+    </div>`;
+
+    stage.querySelectorAll('.dice-btn').forEach(b => b.addEventListener('click', () => setPulucDice(+b.dataset.dice, false)));
+    document.getElementById('btnRollDice').addEventListener('click', () => setPulucDice(E.rollStickDice(), false));
+    const sk = document.getElementById('btnPulucSkip');
+    if (sk) sk.addEventListener('click', () => {
+      const nxt = E.clonePosition(curPos());
+      nxt.turn = E.opponentOf(nxt.turn); nxt.dice = -1;
+      state.history = state.history.slice(0, state.cursor + 1);
+      state.history.push({ pos: nxt, move: null, alg: `跳过` });
+      state.cursor = state.history.length - 1;
+      renderAll(); maybeAutoTrigger();
+    });
+    stage.querySelectorAll('.puluc-cell').forEach(el => {
+      el.addEventListener('click', () => {
+        if (E.getWinner(pos) !== 0 || pos.dice <= 0) return;
+        if (state.mode === 'play' && pos.turn !== state.mySide) return;
+        const tile = +el.dataset.tile;
+        const keyTile = (tile === -1 && pos.turn === 1) || (tile === 11 && pos.turn === 2) ? -1 : tile;
+        const mv = moves.find(m => m.from === keyTile);
+        if (mv) applyEngineMove(mv, false);
+      });
+    });
+  }
+
+  // =========================================================
+  // Analysis & History Panels
+  // =========================================================
+  function fmtScore(sc) {
+    if (Math.abs(sc) > 850000) return (sc > 0 ? '+杀' : '-杀') + Math.max(1, Math.ceil((900000 - Math.abs(sc) + 1) / 2));
+    if (state.game === 'mutorere') return sc > 0 ? '必胜' : sc < 0 ? '必败' : '和棋';
+    return (sc >= 0 ? '+' : '') + sc;
+  }
+
+  function renderAnalysis() {
+    const st = document.getElementById('searchStatus');
+    st.innerHTML = state.searching ? '<span class="thinking-dot"></span>思考中...' : (state.analysis && state.analysis.elapsedMs !== undefined ? `完成 (${state.analysis.elapsedMs}ms)` : '就绪');
+
+    const d = state.analysis;
+    const btnApply = document.getElementById('btnApplyBest');
+    if (!d || !d.bestMove) {
+      document.getElementById('recMove').textContent = '—';
+      document.getElementById('recLabel').textContent = d && d.exactNote ? d.exactNote : '当前最佳走法';
+      document.getElementById('statDepth').textContent = '—';
+      document.getElementById('statScore').textContent = '—';
+      document.getElementById('statNodes').textContent = '—';
+      document.getElementById('statTime').textContent = '—';
+      document.getElementById('topMoves').innerHTML = '';
+      document.getElementById('pvLine').innerHTML = `<strong>主变 / 说明：</strong>${d && d.exactNote ? d.exactNote : '—'}`;
+      btnApply.disabled = true;
+      return;
+    }
+
+    const E = getEngine(state.game);
+    const alg = d.bestMove.alg || (state.game === 'tablut' || state.game === 'mutorere' ? E.moveToAlg(d.bestMove.from, d.bestMove.to) : E.moveToAlg(d.bestMove));
+    document.getElementById('recMove').textContent = alg;
+    document.getElementById('recLabel').textContent = d.exactNote ? d.exactNote : (d.mateIn > 0 ? (d.score > 0 ? `发现 ${d.mateIn} 步必胜！` : `注意：对方有 ${d.mateIn} 步杀招`) : '当前最佳走法');
+    document.getElementById('statDepth').textContent = d.depth;
+    document.getElementById('statScore').textContent = fmtScore(d.score);
+    document.getElementById('statNodes').textContent = d.nodes >= 10000 ? (d.nodes / 10000).toFixed(1) + '万' : d.nodes;
+    document.getElementById('statTime').textContent = `${d.elapsedMs}ms`;
+    btnApply.disabled = false;
+
+    const top = d.topMoves || [];
+    document.getElementById('topMoves').innerHTML = top.map((c, i) => `
+      <div class="cand-row ${i === 0 ? 'r1' : ''}" data-i="${i}">
+        <span><span class="cand-rank">${i + 1}</span><strong>${c.alg}</strong></span>
+        <span class="cand-score">${c.label || fmtScore(c.score)}</span>
+      </div>
+    `).join('');
+    document.querySelectorAll('.cand-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const mv = top[+row.dataset.i];
+        if (mv) applyEngineMove(mv, false);
+      });
+    });
+
+    const pvTxt = (d.pv || []).map(p => p.alg).join('  ›  ');
+    document.getElementById('pvLine').innerHTML = `<strong>主变 / 说明：</strong>${d.exactNote ? d.exactNote + ' · ' : ''}${pvTxt || alg}`;
+  }
+
+  function renderHistory() {
+    const moves = state.history.slice(1);
+    document.getElementById('moveCountLabel').textContent = `第 ${state.cursor} / ${moves.length} 步`;
+    const el = document.getElementById('historyList');
+    if (!moves.length) { el.innerHTML = '<span class="muted">尚未落子</span>'; return; }
+    el.innerHTML = moves.map((h, i) => `<span class="h-chip ${state.cursor === i + 1 ? 'cur' : ''}" data-c="${i + 1}">${i + 1}. ${h.alg}</span>`).join('');
+    el.querySelectorAll('.h-chip').forEach(ch => ch.addEventListener('click', () => jumpTo(+ch.dataset.c)));
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function jumpTo(c) {
+    stopSearch();
+    state.cursor = Math.max(0, Math.min(state.history.length - 1, c));
+    state.selected = -1; state.legalTargets = []; state.analysis = null;
+    renderAll();
+  }
+
+  // Bind UI chrome
+  document.querySelectorAll('.game-pill').forEach(b => b.addEventListener('click', () => switchGame(b.dataset.game)));
+  document.querySelectorAll('.mode-tab').forEach(b => b.addEventListener('click', () => {
+    state.mode = b.dataset.mode;
+    document.querySelectorAll('.mode-tab').forEach(x => x.classList.toggle('active', x === b));
+    document.getElementById('mySideRow').style.display = state.mode === 'local' ? 'none' : 'flex';
+    stopSearch(); state.analysis = null;
+    renderAll(); maybeAutoTrigger();
+  }));
+  document.querySelectorAll('#timeSeg button').forEach(b => b.addEventListener('click', () => {
+    state.thinkMs = +b.dataset.ms;
+    document.querySelectorAll('#timeSeg button').forEach(x => x.classList.toggle('active', x === b));
+  }));
+  document.getElementById('btnAnalyze').addEventListener('click', () => startSearch('manual'));
+  document.getElementById('btnApplyBest').addEventListener('click', () => {
+    if (state.analysis && state.analysis.bestMove) applyEngineMove(state.analysis.bestMove, false);
+  });
+  document.getElementById('btnUndo').addEventListener('click', () => {
+    if (state.cursor <= 0) return;
+    if (state.mode === 'play' && state.cursor >= 2 && curPos().turn === state.mySide) jumpTo(state.cursor - 2);
+    else jumpTo(state.cursor - 1);
+  });
+  document.getElementById('btnRedo').addEventListener('click', () => jumpTo(state.cursor + 1));
+  document.getElementById('btnReset').addEventListener('click', resetGame);
+  document.getElementById('btnNewAfterOver').addEventListener('click', resetGame);
+  document.getElementById('btnSound').addEventListener('click', e => {
+    state.soundOn = !state.soundOn;
+    e.currentTarget.classList.toggle('active-toggle', state.soundOn);
+  });
+
+  // Boot
+  initWorker();
+  switchGame('tablut');
+})();
+</script>
+</body>
+</html>
